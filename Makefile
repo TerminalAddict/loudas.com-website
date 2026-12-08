@@ -12,11 +12,11 @@ VENDOR_DIR = assets/vendor
 
 SHELL := /bin/bash
 NPM := /usr/bin/npm
-JEKYLL := ~/gems/bin/jekyll
-BUNDLE := ~/gems/bin/bundle
+JEKYLL := ~/.local/share/gem/ruby/3.3.0/bin/jekyll
+BUNDLE := ~/.local/share/gem/ruby/3.3.0/bin/bundle
 
 SCRIPT_NAME := make
-VERSION := "2020-05-22 v1.0"
+VERSION := "2026-12-09 v1.0"
 
 NURL := $(shell node --eval "console.log(encodeURIComponent('$(URL)'))")
 NFEED := $(shell node --eval "console.log(encodeURIComponent('$(URL)/feed.xml'))")
@@ -56,8 +56,8 @@ update: include-npm-deps
 	@$(NPM) update
 	@$(NPM) install
 	@echo "Maybe run"
-	@echo " gem update"
-	@echo " sudo gem update --system"
+	@echo " gem update --no-document"
+	# @echo " sudo gem update --system"
 	@echo " $(BUNDLE) update --all"
 
 include-npm-deps:

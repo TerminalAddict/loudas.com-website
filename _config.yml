@@ -54,10 +54,10 @@ pagination:
         before: 2
         after: 3
 
-assets:
-  compress:
-    css:  sass
-    js:   uglifier
+# assets:
+#   compress:
+#     css:  sass
+#     js:   uglifier
 repository: "TerminalAddict/loudas.com-website"
 staticman:
     branch: "master"

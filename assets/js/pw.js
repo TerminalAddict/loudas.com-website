@@ -22,12 +22,12 @@ $(document).ready(function(){
           return new bootstrap.Tooltip(tooltipTriggerEl)
         })
 
-    $('img.thumbnail').each(function(){
-        var currWidth = this.width;
-        var currHeight = this.height;
-        $(this).attr('height', currHeight);
-        $(this).attr('width', currWidth);
-    });
+    // $('img.thumbnail').each(function(){
+        // var currWidth = this.width;
+        // var currHeight = this.height;
+        // $(this).attr('height', currHeight);
+        // $(this).attr('width', currWidth);
+    // });
 
      $.ajaxSetup({ cache: false });
      $('#query').keyup(function(){

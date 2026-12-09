@@ -1,1 +1,2 @@
-![{{ include.img }}]({{ site.url }}{{ site.thumbnails }}{{ include.img | uri_escape }}){: rel="lightbox" class="shadow-lg rounded thumbnail" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Show larger image"}
+{%- assign thumbnail_path = site.thumbnails | append: include.img -%}
+![{{ include.img }}]({{ site.url }}{{ thumbnail_path | uri_escape }}){: rel="lightbox" class="shadow-lg rounded thumbnail" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Show larger image" {{ thumbnail_path | thumbnail_dimensions }}}

@@ -6,121 +6,62 @@ importScripts("/assets/js/workbox-v7.0.0/workbox-sw.js");
 
 workbox.setConfig({
   debug: false,
-  modulePathPrefix: "/assets/js/workbox-v7.0.0/"
+  modulePathPrefix: "/assets/js/workbox-v7.0.0/",
 });
 
-// var CACHE_NAME='{{ site.site_name | slugify }}-cache-{{ "now" | date: "%s"  }}';
-var CACHE_NAME='{{ site.site_name | slugify }}-cache';
+const cachePrefix = "{{ site.site_name | slugify }}-cache";
+const revision = '{{ "now" | date: "%s" }}';
+const maxAgeSeconds = 10 * 24 * 60 * 60;
 
-// precache all mmy posts and pages + bundles.js
-/**/
-workbox.precaching.precacheAndRoute([
-{url: '/', revision: '{{ "now" | date: "%s" }}'},
-{url: '/assets/css/style.css', revision: '{{ "now" | date: "%s" }}'},
-{% for post in site.posts %}{url: '{{ post.url }}', revision: '{{ "now" | date: "%s" }}' },
-{% endfor %}{% for page in site.pages %}{% if page.url %}{url: '{{ page.url }}', revision: '{{ "now" | date: "%s" }}' },{% endif %}
-{% endfor %}{url: '/assets/js/bundle.js', revision: '{{ "now" | date: "%s" }}' }
-], {
-  directoryIndex: null,
-});
-/**/
+// Use the precache only as an offline fallback for these three URLs.
+workbox.precaching.precache([
+  {url: "/", revision},
+  {url: "/assets/css/style.css", revision},
+  {url: "/assets/js/bundle.js", revision},
+]);
 
-// cache images
-workbox.routing.registerRoute(
-  ({request}) => request.destination === 'image',
-  new workbox.strategies.CacheFirst({
-    cacheName: CACHE_NAME,
+function networkFirst(cacheSuffix, maxEntries, fetchOptions) {
+  return new workbox.strategies.NetworkFirst({
+    cacheName: `${cachePrefix}-${cacheSuffix}`,
+    fetchOptions,
     plugins: [
-      new workbox.expiration.ExpirationPlugin({
-        maxEntries: 60,
-        maxAgeSeconds: 10 * 24 * 60 * 60 // 10 Days
-      }),
-      new workbox.cacheableResponse.CacheableResponsePlugin({
-        statuses: [0, 200]
-      }),
+      new workbox.cacheableResponse.CacheableResponsePlugin({statuses: [200]}),
+      new workbox.expiration.ExpirationPlugin({maxEntries, maxAgeSeconds}),
     ],
-  })
+  });
+}
+
+workbox.routing.registerRoute(
+  ({sameOrigin, request, url}) =>
+    sameOrigin && request.mode === "navigate" && !url.pathname.startsWith("/assets/"),
+  networkFirst("pages", 30)
 );
 
-// cache styles
 workbox.routing.registerRoute(
-  ({request}) => request.destination === 'style',
-  new workbox.strategies.CacheFirst({
-    cacheName: CACHE_NAME,
-    plugins: [
-      new workbox.expiration.ExpirationPlugin({
-        maxEntries: 60,
-        maxAgeSeconds: 10 * 24 * 60 * 60 // 10 Days
-      }),
-      new workbox.cacheableResponse.CacheableResponsePlugin({
-        statuses: [0, 200]
-      }),
-    ],
-  })
+  ({sameOrigin, request, url}) => sameOrigin && (
+    request.destination === "style" ||
+    request.destination === "script" ||
+    url.pathname === "/assets/search.json"
+  ),
+  networkFirst("assets", 60, {cache: "no-cache"})
 );
 
-var urlsToCache = [
-  '/',
-{% for post in site.posts %}  '{{ post.url }}',
-{% endfor %}{% for page in site.pages %}{% if page.url %}  '{{ page.url }}',{% endif %}
-{% endfor %}  '/assets/js/bundle.js'
-];
+workbox.routing.registerRoute(
+  ({sameOrigin, request}) => sameOrigin && request.destination === "image",
+  networkFirst("images", 120)
+);
 
-self.addEventListener('install', function(event) {
-  // Perform install steps
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(function(cache) {
-        // console.log('Opened cache');
-        return cache.addAll(urlsToCache);
-      })
-  );
+workbox.routing.setCatchHandler(async ({request}) => {
+  const response = await workbox.precaching.matchPrecache(request.url);
+  return response || Response.error();
 });
 
-self.addEventListener('fetch', function(event) {
-  if (event.request.method !== 'GET') {
-    /* Only deal with GET requests */
-    console.log('WORKER: fetch event ignored.', event.request.method, event.request.url);
-    return;
-  }
-  event.respondWith(
-    caches.match(event.request)
-      .then(function(response) {
-        // Cache hit - return response
-        if (response) {
-          console.log('Returned from cache');
-          return response;
-        }
-
-        return fetch(event.request).then(
-          function(response) {
-            // Check if we received a valid response
-            if(!response || response.status !== 200 || response.type !== 'basic') {
-              return response;
-            }
-
-            // IMPORTANT: Clone the response. A response is a stream
-            // and because we want the browser to consume the response
-            // as well as the cache consuming the response, we need
-            // to clone it so we have two streams.
-            var responseToCache = response.clone();
-
-            caches.open(CACHE_NAME)
-              .then(function(cache) {
-                console.log('Storing in cache');
-                cache.put(event.request, responseToCache);
-              });
-
-            return response;
-          }
-        );
-      })
-    );
+self.addEventListener("activate", (event) => {
+  event.waitUntil(caches.delete(cachePrefix));
 });
 
-self.addEventListener('message', (event) => {
-  console.log('Message received');
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    return self.skipWaiting();
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    event.waitUntil(self.skipWaiting());
   }
 });

@@ -8,7 +8,7 @@ categories:
 ---
 Well after 13000 kilometers I can finally be rid of the angels.
 
-{% include thumbnail.html img="Metzeler-Z6-266x300.jpg" %}
+{% include thumbnail.html img="Metzeler-Z6.jpg" %}
 
 They say that tyres a personal thing, and each rider has their own preference; well to be honest, I'm not a fan of the Pirelli Angel ST tyres.
 
